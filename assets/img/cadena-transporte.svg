@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Transporte refrigerado">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dbeafe"/><stop offset="1" stop-color="#dcfce7"/>
+    </linearGradient>
+    <linearGradient id="cab" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#15803d"/>
+    </linearGradient>
+    <linearGradient id="box" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#475569"/><stop offset="1" stop-color="#334155"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" rx="20" fill="url(#bg)"/>
+  <circle cx="70" cy="64" r="34" fill="#fde047" opacity="0.85"/>
+  <path d="M0 250 C 120 240 280 258 400 246 L400 300 L0 300 Z" fill="#16a34a" opacity="0.16"/>
+
+  <rect x="60" y="122" width="196" height="92" rx="8" fill="url(#box)" stroke="#94a3b8" stroke-width="2"/>
+  <path d="M60 150 H256 M60 178 H256" stroke="#cbd5e1" stroke-width="3"/>
+  <path d="M256 142 L320 142 Q336 142 340 158 L350 196 L350 214 L256 214 Z" fill="url(#cab)"/>
+  <rect x="270" y="154" width="46" height="30" rx="5" fill="#bfdbfe"/>
+  <rect x="270" y="196" width="60" height="10" rx="4" fill="#166534" opacity="0.5"/>
+
+  <g transform="translate(132 150)">
+    <path d="M0 22 C -14 4 -2 -14 24 -18 C 26 6 20 20 0 22 Z" fill="#65a30d"/>
+    <g transform="translate(30 12)">
+      <circle cx="0" cy="0" r="8" fill="#7e22ce"/><circle cx="15" cy="2" r="8" fill="#7e22ce"/>
+      <circle cx="6" cy="14" r="8" fill="#7e22ce"/><circle cx="20" cy="15" r="7" fill="#7e22ce"/>
+      <circle cx="2" cy="24" r="6" fill="#7e22ce"/><circle cx="14" cy="26" r="6" fill="#7e22ce"/>
+    </g>
+  </g>
+
+  <circle cx="118" cy="220" r="22" fill="#1e293b"/><circle cx="118" cy="220" r="10" fill="#94a3b8"/>
+  <circle cx="312" cy="220" r="22" fill="#1e293b"/><circle cx="312" cy="220" r="10" fill="#94a3b8"/>
+  <rect x="40" y="238" width="330" height="10" rx="5" fill="url(#road)"/>
+  <g stroke="#facc15" stroke-width="4" stroke-linecap="round" opacity="0.8">
+    <path d="M70 243 H92"/><path d="M130 243 H152"/><path d="M190 243 H212"/><path d="M250 243 H272"/><path d="M310 243 H332"/>
+  </g>
+</svg>

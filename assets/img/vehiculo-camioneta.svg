@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110" role="img" aria-label="Camioneta">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dcfce7"/><stop offset="1" stop-color="#bbf7d0"/></linearGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#15803d"/></linearGradient>
+  </defs>
+  <rect width="160" height="110" rx="16" fill="url(#bg)"/>
+  <path d="M26 56 H70 L84 38 H104 L120 56 H138 V76 H26 Z" fill="url(#b)"/>
+  <rect x="88" y="44" width="26" height="10" rx="3" fill="#dbeafe"/>
+  <rect x="30" y="50" width="34" height="8" rx="3" fill="#166534" opacity="0.5"/>
+  <circle cx="50" cy="80" r="12" fill="#1e293b"/><circle cx="50" cy="80" r="5" fill="#94a3b8"/>
+  <circle cx="116" cy="80" r="12" fill="#1e293b"/><circle cx="116" cy="80" r="5" fill="#94a3b8"/>
+  <g transform="translate(32 46)">
+    <circle cx="0" cy="0" r="4" fill="#7e22ce"/><circle cx="8" cy="1" r="4" fill="#7e22ce"/><circle cx="3" cy="8" r="4" fill="#7e22ce"/><circle cx="11" cy="8" r="3.5" fill="#7e22ce"/>
+  </g>
+</svg>

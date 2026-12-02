@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AgroOpti Cañete — Plataforma de optimización logística para la cadena de uva en Imperial y Nuevo Imperial." />
+  <title>AgroOpti Cañete · Optimización Logística Agrícola</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23166534'/%3E%3Cpath d='M16 25V14m0 3c-6 0-8-4-8-9 5 0 8 2 8 6m0-2c0-5 3-7 8-7 0 5-2 9-8 9' fill='none' stroke='%23bef264' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+  <!-- Fuentes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            vid:   { 50:'#f0fdf4',100:'#dcfce7',200:'#bbf7d0',400:'#4ade80',500:'#22c55e',600:'#16a34a',700:'#15803d',800:'#166534',900:'#14532d' },
+            uva:   { 50:'#faf5ff',100:'#f3e8ff',200:'#e9d5ff',500:'#a855f7',700:'#7e22ce',800:'#6b21a8',900:'#581c87' },
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          boxShadow: {
+            card: '0 1px 2px rgba(15,23,42,.04), 0 8px 24px -12px rgba(15,23,42,.12)',
+            float: '0 12px 40px -12px rgba(15,23,42,.25)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Librerías -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <style>
+    html { scroll-behavior: smooth; }
+    body { -webkit-font-smoothing: antialiased; }
+    ::-webkit-scrollbar { width: 9px; height: 9px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9px; border: 2px solid #f8fafc; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .ao-marker-wrap { background: transparent !important; border: 0 !important; }
+    .ao-marker {
+      width: 38px; height: 38px; border-radius: 12px 12px 12px 3px;
+      background: #fff; border: 1.5px solid var(--ao-color);
+      display: flex; align-items: center; justify-content: center;
+      transform: rotate(-45deg); box-shadow: 0 4px 12px rgba(15,23,42,.18);
+    }
+    .ao-marker svg { transform: rotate(45deg); }
+    .ao-pin-badge {
+      position: absolute; top: -6px; right: -8px; min-width: 20px; height: 20px;
+      padding: 0 4px; border-radius: 999px; color: #fff; font-size: 10px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2);
+    }
+    .leaflet-popup-content-wrapper { border-radius: 12px !important; box-shadow: 0 12px 30px -8px rgba(15,23,42,.3) !important; }
+    .leaflet-popup-content { margin: 12px 14px !important; min-width: 190px; }
+    .ao-popup-title { font-size: 13px; font-weight: 800; line-height: 1.3; }
+    .ao-popup-sub { font-size: 10px; color: #94a3b8; margin: 2px 0 8px; text-transform: uppercase; letter-spacing: .05em; }
+    .ao-popup-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .ao-popup-table th { text-align: left; color: #64748b; font-weight: 500; padding: 2px 0; }
+    .ao-popup-table td { text-align: right; font-weight: 700; color: #1e293b; padding: 2px 0; }
+
+    .fade-in { animation: fadeIn .28s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .pulse-dot { animation: pulseDot 2s infinite; }
+    @keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+    .tab-active { background: #166534; color: #fff; box-shadow: 0 4px 12px -4px rgba(22,101,52,.6); }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      #main { padding: 0 !important; }
+      .print-full { width: 100% !important; max-width: none !important; }
+      .print-break { break-inside: avoid; }
+      @page { size: A4 landscape; margin: 12mm; }
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 font-sans text-slate-800 antialiased">
+  <!-- ═══════════════ Login administrador ═══════════════ -->
+  <div id="loginScreen" class="fixed inset-0 z-[3000] flex bg-slate-950">
+    <!-- Panel visual -->
+    <div class="relative hidden lg:flex w-[52%] overflow-hidden">
+      <img src="./assets/img/hero-vinedo.svg" alt="Viñedos de Imperial y Nuevo Imperial, Cañete" class="absolute inset-0 w-full h-full object-cover" />
+      <div class="absolute inset-0 bg-gradient-to-t from-[#052e16]/95 via-[#14532d]/60 to-[#14532d]/20"></div>
+      <div class="relative z-10 flex w-full flex-col justify-between p-12 text-white">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/25">
+            <i data-lucide="sprout" class="w-6 h-6 text-lime-300"></i>
+          </div>
+          <div>
+            <p class="font-display font-extrabold text-[18px] leading-tight tracking-tight">AgroOpti</p>
+            <p class="text-[10px] uppercase tracking-[.2em] text-emerald-200/80">Cañete · Perú</p>
+          </div>
+        </div>
+
+        <div class="max-w-lg">
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold uppercase tracking-wider">
+            <i data-lucide="grape" class="w-3.5 h-3.5"></i> Plataforma logística agrícola
+          </span>
+          <h1 class="font-display text-4xl font-extrabold leading-[1.1] tracking-tight mt-4">
+            Optimización logística<br><span class="text-lime-300">de la uva de Cañete</span>
+          </h1>
+          <p class="text-emerald-50/80 text-sm mt-4 max-w-md leading-relaxed">
+            Recolección, acopio y distribución inteligente para los pequeños productores de Imperial y Nuevo Imperial.
+          </p>
+          <div class="grid grid-cols-3 gap-3 mt-8 max-w-md">
+            <div class="rounded-xl bg-white/10 border border-white/15 px-4 py-3 backdrop-blur">
+              <p class="font-display text-2xl font-extrabold">20</p>
+              <p class="text-[10px] uppercase tracking-wider text-emerald-100/70 font-bold mt-0.5">Socios</p>
+            </div>
+            <div class="rounded-xl bg-white/10 border border-white/15 px-4 py-3 backdrop-blur">
+              <p class="font-display text-2xl font-extrabold">6</p>
+              <p class="text-[10px] uppercase tracking-wider text-emerald-100/70 font-bold mt-0.5">Vehículos</p>
+            </div>
+            <div class="rounded-xl bg-white/10 border border-white/15 px-4 py-3 backdrop-blur">
+              <p class="font-display text-2xl font-extrabold">4</p>
+              <p class="text-[10px] uppercase tracking-wider text-emerald-100/70 font-bold mt-0.5">Compradores</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 mt-8">
+            <div class="flex -space-x-3">
+              <img src="./assets/img/variedad-italia.svg" alt="Uva Italia" class="w-12 h-12 rounded-full border-2 border-white/80 shadow" />
+              <img src="./assets/img/variedad-quebranta.svg" alt="Uva Quebranta" class="w-12 h-12 rounded-full border-2 border-white/80 shadow" />
+              <img src="./assets/img/variedad-redglobe.svg" alt="Uva Red Globe" class="w-12 h-12 rounded-full border-2 border-white/80 shadow" />
+            </div>
+            <p class="text-[11px] text-emerald-100/70 leading-snug">Variedades Italia,<br>Quebranta y Red Globe</p>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-emerald-100/60">© 2026 AgroOpti · Asociación ADADEC</p>
+      </div>
+    </div>
+
+    <!-- Panel formulario -->
+    <div class="relative flex flex-1 items-center justify-center overflow-hidden px-5 py-10 sm:px-8 bg-slate-50">
+      <div class="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-vid-200/50 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-uva-200/40 blur-3xl"></div>
+
+      <div class="relative w-full max-w-md">
+        <div class="lg:hidden flex items-center gap-3 mb-8">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#166534] to-[#4d7c0f] flex items-center justify-center shadow-lg">
+            <i data-lucide="sprout" class="w-6 h-6 text-lime-300"></i>
+          </div>
+          <div>
+            <p class="font-display font-extrabold text-lg text-slate-900 leading-tight">AgroOpti</p>
+            <p class="text-[10px] uppercase tracking-[.18em] text-slate-400">Cañete · Perú</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-float p-7 sm:p-9">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-vid-50 border border-vid-200 text-[10px] font-bold uppercase tracking-wider text-vid-800">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Acceso restringido
+          </span>
+          <h2 class="font-display text-[26px] font-extrabold text-slate-900 tracking-tight mt-4">Panel de administración</h2>
+          <p class="text-sm text-slate-500 mt-1.5">Ingresa con tu cuenta autorizada de AgroOpti.</p>
+
+          <form id="loginForm" class="mt-6 space-y-4" novalidate>
+            <label class="block">
+              <span class="block text-xs font-bold text-slate-600 mb-1.5">Correo electrónico</span>
+              <div class="relative">
+                <i data-lucide="mail" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input id="loginEmail" name="email" type="email" autocomplete="username" required placeholder="admin@agroopti.pe"
+                  class="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-vid-600/20 focus:border-vid-600 transition" />
+              </div>
+            </label>
+
+            <label class="block">
+              <span class="block text-xs font-bold text-slate-600 mb-1.5">Contraseña</span>
+              <div class="relative">
+                <i data-lucide="lock" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input id="loginPassword" name="password" type="password" autocomplete="current-password" required placeholder="••••••••"
+                  class="w-full pl-9 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-vid-600/20 focus:border-vid-600 transition" />
+                <button type="button" id="togglePassword" title="Mostrar contraseña" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition">
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </label>
+
+            <div id="loginError" class="hidden items-start gap-2 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2.5">
+              <i data-lucide="circle-alert" class="w-4 h-4 shrink-0 mt-0.5"></i><span id="loginErrorText"></span>
+            </div>
+
+            <button id="loginBtn" type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-vid-700 to-vid-600 hover:from-vid-800 hover:to-vid-700 text-white text-sm font-bold shadow-lg shadow-vid-900/20 transition active:scale-[.98] disabled:opacity-60 disabled:cursor-not-allowed">
+              <span id="loginBtnText">Ingresar al panel</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </form>
+
+          <div class="mt-6 pt-5 border-t border-slate-100 flex items-start gap-2 text-[11px] text-slate-400 leading-relaxed">
+            <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-slate-300"></i>
+            <p>Solo cuentas administradoras de <strong class="text-slate-500">Supabase Auth</strong> pueden acceder. Si trabajas sin conexión, usa el modo demo <strong class="text-slate-500">admin / agroopti</strong>.</p>
+          </div>
+        </div>
+
+        <p class="text-center text-[11px] text-slate-400 mt-5">AgroOpti Cañete · Optimización MILP + VRP</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="appShell" class="min-h-screen flex hidden">
+
+    <!-- ═══════════════ Sidebar ═══════════════ -->
+    <aside id="sidebar"
+      class="no-print fixed inset-y-0 left-0 z-50 w-[268px] bg-gradient-to-b from-[#14532d] via-[#166534] to-[#0f3b22]
+             text-white flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0 shadow-2xl">
+      <div class="h-[72px] flex items-center gap-3 px-6 border-b border-white/10 shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-white/12 backdrop-blur flex items-center justify-center border border-white/20">
+          <i data-lucide="sprout" class="w-6 h-6 text-lime-300"></i>
+        </div>
+        <div>
+          <p class="font-display font-extrabold text-[17px] leading-tight tracking-tight">AgroOpti</p>
+          <p class="text-[10px] uppercase tracking-[.18em] text-emerald-200/80">Cañete · Perú</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
+        <p class="px-3 pb-2 text-[10px] font-bold uppercase tracking-[.15em] text-emerald-200/60">Plataforma logística</p>
+        <button data-view="dashboard" class="nav-item active flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-semibold bg-white/15 text-white">
+          <i data-lucide="layout-dashboard" class="w-[18px] h-[18px]"></i><span>Dashboard ejecutivo</span>
+        </button>
+        <button data-view="entidades" class="nav-item flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium text-emerald-50/80 hover:bg-white/10 hover:text-white transition">
+          <i data-lucide="database" class="w-[18px] h-[18px]"></i><span>Entidades logísticas</span>
+        </button>
+        <button data-view="optimizador" class="nav-item flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium text-emerald-50/80 hover:bg-white/10 hover:text-white transition">
+          <i data-lucide="brain-circuit" class="w-[18px] h-[18px]"></i><span>Motor de optimización</span>
+        </button>
+        <button data-view="mapa" class="nav-item flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium text-emerald-50/80 hover:bg-white/10 hover:text-white transition">
+          <i data-lucide="map" class="w-[18px] h-[18px]"></i><span>Mapa GIS</span>
+        </button>
+        <button data-view="reportes" class="nav-item flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium text-emerald-50/80 hover:bg-white/10 hover:text-white transition">
+          <i data-lucide="file-bar-chart2" class="w-[18px] h-[18px]"></i><span>Reportes y análisis</span>
+        </button>
+
+        <p class="px-3 pt-6 pb-2 text-[10px] font-bold uppercase tracking-[.15em] text-emerald-200/60">Investigación operativa</p>
+        <div class="px-3 py-3 rounded-xl bg-black/15 border border-white/10">
+          <div class="flex items-center gap-2 text-xs font-semibold text-lime-200">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> Modelo MILP + VRP
+          </div>
+          <p class="text-[11px] leading-relaxed text-emerald-100/70 mt-1.5">
+            Minimización de costo, merma y distancia con restricciones de balance de masa y capacidad heterogénea.
+          </p>
+        </div>
+      </nav>
+
+      <div class="p-4 border-t border-white/10 shrink-0 space-y-3">
+        <div class="flex items-center gap-3 px-2">
+          <div class="w-9 h-9 rounded-full bg-gradient-to-br from-lime-300 to-emerald-500 flex items-center justify-center text-[#14532d] font-bold text-xs">AD</div>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold truncate">Asociación ADADEC</p>
+            <p class="text-[10px] text-emerald-200/70 truncate">Imperial · Cañete</p>
+          </div>
+          <button id="resetDatos" title="Restaurar datos semilla" class="p-1.5 rounded-lg hover:bg-white/10 transition">
+            <i data-lucide="rotate-ccw" class="w-4 h-4 text-emerald-200/80"></i>
+          </button>
+        </div>
+        <div class="flex items-center gap-2.5 px-2 py-2 rounded-xl bg-black/20 border border-white/10">
+          <div class="w-7 h-7 rounded-lg bg-lime-300/15 flex items-center justify-center shrink-0">
+            <i data-lucide="shield-check" class="w-4 h-4 text-lime-300"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-[9px] uppercase tracking-[.12em] text-emerald-200/60 font-bold">Sesión admin</p>
+            <p id="sesionEmail" class="text-[11px] font-semibold truncate text-emerald-50">—</p>
+          </div>
+          <button id="btnLogout" title="Cerrar sesión" class="p-1.5 rounded-lg hover:bg-white/10 transition">
+            <i data-lucide="log-out" class="w-4 h-4 text-emerald-200/80"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div id="sidebarOverlay" class="no-print fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm hidden lg:hidden"></div>
+
+    <!-- ═══════════════ Contenido ═══════════════ -->
+    <div class="flex-1 min-w-0 lg:pl-[268px] flex flex-col">
+
+      <!-- Topbar -->
+      <header class="no-print sticky top-0 z-30 h-[72px] bg-white/90 backdrop-blur-xl border-b border-slate-200 flex items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <button id="menuBtn" class="lg:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-600">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+
+        <div class="hidden sm:flex items-center gap-2 min-w-0">
+          <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Jornada</span>
+          <input id="jornadaInput" type="date" class="text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-vid-600/20 focus:border-vid-600 outline-none" />
+        </div>
+
+        <select id="campanaSelect" class="min-w-0 max-w-[220px] text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-vid-600/20">
+          <option>Campaña 2026 · Uva Italia</option>
+          <option>Campaña 2026 · Quebranta</option>
+          <option>Campaña 2025 · Red Globe</option>
+        </select>
+
+        <div class="flex-1"></div>
+
+        <div class="hidden md:flex items-center gap-2">
+          <span id="badgeSupabase" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-700">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 pulse-dot"></span> Modo local
+          </span>
+          <span id="badgeOrtools" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-600">
+            <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Simulador OR
+          </span>
+        </div>
+        <button id="btnRunTop" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-vid-700 hover:bg-vid-800 text-white text-xs font-bold shadow-lg shadow-vid-900/20 transition active:scale-95">
+          <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i><span class="hidden sm:inline">Optimizar</span>
+        </button>
+      </header>
+
+      <main id="main" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1700px] w-full mx-auto">
+
+        <!-- ══════════ VISTA: DASHBOARD ══════════ -->
+        <section id="view-dashboard" class="view fade-in">
+          <div class="relative overflow-hidden rounded-2xl bg-[#14532d] text-white p-6 sm:p-8 mb-6 shadow-card">
+            <img src="./assets/img/hero-vinedo.svg" alt="Viñedos de Imperial y Nuevo Imperial, Cañete" class="absolute inset-0 w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-r from-[#14532d]/95 via-[#166534]/85 to-[#15803d]/40"></div>
+            <div class="absolute -right-10 -top-16 w-64 h-64 rounded-full bg-white/5"></div>
+            <div class="absolute right-24 -bottom-24 w-48 h-48 rounded-full bg-lime-300/10"></div>
+            <div class="relative flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+              <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold uppercase tracking-wider mb-3">
+                  <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i><span id="heroJornada">Jornada de hoy</span>
+                </div>
+                <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">Centro de control logístico</h1>
+                <p class="text-emerald-50/80 text-sm mt-2 max-w-2xl">
+                  Recolección, acopio y distribución de uva en Imperial y Nuevo Imperial.
+                  Decisiones respaldadas por optimización matemática en tiempo real.
+                </p>
+              </div>
+              <div class="flex gap-3">
+                <div class="rounded-xl bg-white/12 border border-white/20 px-4 py-3 backdrop-blur">
+                  <p class="text-[10px] uppercase tracking-wider text-emerald-100/70 font-bold">Socios activos</p>
+                  <p id="heroSocios" class="font-display text-2xl font-extrabold mt-0.5">20</p>
+                </div>
+                <div class="rounded-xl bg-white/12 border border-white/20 px-4 py-3 backdrop-blur">
+                  <p class="text-[10px] uppercase tracking-wider text-emerald-100/70 font-bold">Parcelas</p>
+                  <p id="heroParcelas" class="font-display text-2xl font-extrabold mt-0.5">20</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPIs -->
+          <div id="kpiGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-6"></div>
+
+          <!-- Cadena de valor -->
+          <div class="mb-6">
+            <div class="flex items-end justify-between gap-3 mb-3">
+              <div>
+                <h2 class="font-display font-bold text-[15px] text-slate-800">Cadena de valor de la uva</h2>
+                <p class="text-[11px] text-slate-400 mt-0.5">Del campo a la mesa · Imperial y Nuevo Imperial</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-vid-50 border border-vid-200 text-[10px] font-bold text-vid-800">4 etapas</span>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <article class="group relative overflow-hidden rounded-2xl border border-slate-200 shadow-card bg-white transition hover:-translate-y-0.5 hover:shadow-lg">
+                <img src="./assets/img/cadena-cosecha.svg" alt="Cosecha y selección de uva" class="h-32 sm:h-36 w-full object-cover" loading="lazy" />
+                <div class="p-3.5">
+                  <p class="text-xs font-extrabold text-slate-800">1 · Cosecha y selección</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">20 parcelas · ADADEC</p>
+                </div>
+              </article>
+              <article class="group relative overflow-hidden rounded-2xl border border-slate-200 shadow-card bg-white transition hover:-translate-y-0.5 hover:shadow-lg">
+                <img src="./assets/img/cadena-acopio.svg" alt="Centro de acopio" class="h-32 sm:h-36 w-full object-cover" loading="lazy" />
+                <div class="p-3.5">
+                  <p class="text-xs font-extrabold text-slate-800">2 · Acopio y control</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">3 centros · merma &lt; 6%</p>
+                </div>
+              </article>
+              <article class="group relative overflow-hidden rounded-2xl border border-slate-200 shadow-card bg-white transition hover:-translate-y-0.5 hover:shadow-lg">
+                <img src="./assets/img/cadena-transporte.svg" alt="Transporte de la uva" class="h-32 sm:h-36 w-full object-cover" loading="lazy" />
+                <div class="p-3.5">
+                  <p class="text-xs font-extrabold text-slate-800">3 · Transporte</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">6 vehículos · rutas VRP</p>
+                </div>
+              </article>
+              <article class="group relative overflow-hidden rounded-2xl border border-slate-200 shadow-card bg-white transition hover:-translate-y-0.5 hover:shadow-lg">
+                <img src="./assets/img/cadena-mercado.svg" alt="Compradores y mercados" class="h-32 sm:h-36 w-full object-cover" loading="lazy" />
+                <div class="p-3.5">
+                  <p class="text-xs font-extrabold text-slate-800">4 · Comercialización</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">4 compradores · Cañete</p>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Gráficos -->
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-6">
+            <div class="xl:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-card p-5">
+              <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                  <h2 class="font-display font-bold text-[15px] text-slate-800">Convencional vs. Modelo optimizado</h2>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Índice relativo por indicador · base = 100</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-vid-50 border border-vid-200 text-[10px] font-bold text-vid-800">MILP + VRP</span>
+              </div>
+              <div class="h-[270px]"><canvas id="chartComparativa"></canvas></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
+              <h2 class="font-display font-bold text-[15px] text-slate-800">Estructura de costo optimizado</h2>
+              <p class="text-[11px] text-slate-400 mt-0.5 mb-3">Desglose de la jornada</p>
+              <div class="h-[190px]"><canvas id="chartComposicion"></canvas></div>
+              <div id="desgloseCostos" class="mt-2 space-y-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Resumen operativo -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
+              <div class="flex items-center gap-2 mb-4">
+                <div class="w-8 h-8 rounded-lg bg-vid-50 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4 text-vid-700"></i></div>
+                <h3 class="font-bold text-sm">Productores atendidos</h3>
+              </div>
+              <div id="resumenProductores"></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
+              <div class="flex items-center gap-2 mb-4">
+                <div class="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center"><i data-lucide="warehouse" class="w-4 h-4 text-amber-700"></i></div>
+                <h3 class="font-bold text-sm">Centros de acopio activos</h3>
+              </div>
+              <div id="resumenCentros"></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
+              <div class="flex items-center gap-2 mb-4">
+                <div class="w-8 h-8 rounded-lg bg-uva-100 flex items-center justify-center"><i data-lucide="store" class="w-4 h-4 text-uva-800"></i></div>
+                <h3 class="font-bold text-sm">Compradores abastecidos</h3>
+              </div>
+              <div id="resumenCompradores"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ══════════ VISTA: ENTIDADES ══════════ -->
+        <section id="view-entidades" class="view hidden fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
+            <div>
+              <h1 class="font-display text-2xl font-extrabold text-slate-900 tracking-tight">Gestión de entidades logísticas</h1>
+              <p class="text-sm text-slate-500 mt-1">Maestros de la cadena · sincronizados con Supabase o almacén local.</p>
+            </div>
+            <button id="btnNuevo" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-vid-700 hover:bg-vid-800 text-white text-xs font-bold shadow-card transition active:scale-95">
+              <i data-lucide="plus" class="w-4 h-4"></i> Nuevo registro
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
+            <div class="border-b border-slate-200 px-3 sm:px-4 pt-3 overflow-x-auto">
+              <div class="flex gap-1 min-w-max" id="tabsEntidades">
+                <button data-tab="productores" class="tab-entidad tab-active px-4 py-2 rounded-t-lg text-xs font-bold transition">Productores y parcelas</button>
+                <button data-tab="vehiculos" class="tab-entidad px-4 py-2 rounded-t-lg text-xs font-bold text-slate-500 hover:bg-slate-50 transition">Flota vehicular</button>
+                <button data-tab="centros_acopio" class="tab-entidad px-4 py-2 rounded-t-lg text-xs font-bold text-slate-500 hover:bg-slate-50 transition">Centros de acopio</button>
+                <button data-tab="compradores" class="tab-entidad px-4 py-2 rounded-t-lg text-xs font-bold text-slate-500 hover:bg-slate-50 transition">Compradores</button>
+              </div>
+            </div>
+            <div class="p-4 flex flex-col sm:flex-row gap-3 border-b border-slate-100">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input id="buscarEntidad" type="search" placeholder="Buscar por nombre, placa o variedad..." class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-vid-600/20 focus:border-vid-600" />
+              </div>
+              <select id="filtroEntidad" class="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-vid-600/20"></select>
+              <span id="contadorEntidad" class="self-center text-xs font-semibold text-slate-400 whitespace-nowrap"></span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead id="theadEntidades" class="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-500 font-bold"></thead>
+                <tbody id="tbodyEntidades" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ══════════ VISTA: OPTIMIZADOR ══════════ -->
+        <section id="view-optimizador" class="view hidden fade-in">
+          <div class="mb-5">
+            <h1 class="font-display text-2xl font-extrabold text-slate-900 tracking-tight">Motor de optimización integrada</h1>
+            <p class="text-sm text-slate-500 mt-1">Configure la jornada, ejecute el modelo y audite los resultados trazables.</p>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-[320px_minmax(0,1fr)] gap-5">
+            <!-- Configuración -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5 h-fit xl:sticky xl:top-[88px]">
+              <div class="flex items-center gap-2 mb-5">
+                <div class="w-8 h-8 rounded-lg bg-vid-50 flex items-center justify-center"><i data-lucide="sliders-horizontal" class="w-4 h-4 text-vid-700"></i></div>
+                <h2 class="font-bold text-sm">Parámetros del escenario</h2>
+              </div>
+
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Merma máxima permitida</label>
+              <div class="flex items-center gap-3 mb-1">
+                <input id="paramMerma" type="range" min="2" max="12" step="0.5" value="6" class="flex-1 accent-vid-700" />
+                <span id="paramMermaVal" class="text-xs font-extrabold text-vid-800 w-12 text-right">6.0%</span>
+              </div>
+              <p class="text-[10px] text-slate-400 mb-5">Umbral de aceptación en centros de acopio.</p>
+
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Prioridad del objetivo</label>
+              <select id="paramPrioridad" class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 mb-1 outline-none focus:ring-2 focus:ring-vid-600/20">
+                <option value="costo">Minimizar costo total</option>
+                <option value="tiempo">Minimizar tiempo / deterioro</option>
+              </select>
+              <p class="text-[10px] text-slate-400 mb-5">Define la ponderación de merma y distancia en la asignación.</p>
+
+              <label class="flex items-center justify-between gap-3 text-xs font-bold text-slate-600 mb-3 cursor-pointer">
+                <span>Flota heterogénea
+                  <span class="block text-[10px] font-normal text-slate-400 mt-0.5">Distintas capacidades y costos</span>
+                </span>
+                <input id="paramFlota" type="checkbox" checked class="w-9 h-5 appearance-none bg-slate-300 rounded-full relative cursor-pointer transition checked:bg-vid-700 before:content-[''] before:absolute before:w-4 before:h-4 before:bg-white before:rounded-full before:top-0.5 before:left-0.5 before:transition checked:before:translate-x-4" />
+              </label>
+
+              <label class="flex items-center justify-between gap-3 text-xs font-bold text-slate-600 mb-6 cursor-pointer">
+                <span>Restricción de balance de masa
+                  <span class="block text-[10px] font-normal text-slate-400 mt-0.5">Entrada = salida + merma</span>
+                </span>
+                <input id="paramBalance" type="checkbox" checked class="w-9 h-5 appearance-none bg-slate-300 rounded-full relative cursor-pointer transition checked:bg-vid-700 before:content-[''] before:absolute before:w-4 before:h-4 before:bg-white before:rounded-full before:top-0.5 before:left-0.5 before:transition checked:before:translate-x-4" />
+              </label>
+
+              <button id="btnOptimizar" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-vid-700 to-vid-600 hover:from-vid-800 hover:to-vid-700 text-white text-sm font-bold shadow-lg shadow-vid-900/20 transition active:scale-[.98]">
+                <i data-lucide="play" class="w-4 h-4 fill-current"></i> Ejecutar optimización integrada
+              </button>
+              <p id="estadoMotor" class="text-center text-[10px] text-slate-400 mt-3">Motor local listo · sin espera</p>
+            </div>
+
+            <!-- Resultados -->
+            <div class="space-y-5">
+              <div id="alertaInfactibilidad" class="hidden"></div>
+              <div id="alertasOptimizacion" class="hidden"></div>
+
+              <div id="resultadoVacio" class="bg-white rounded-2xl border border-dashed border-slate-300 shadow-card p-10 text-center">
+                <div class="flex justify-center gap-3 mb-5">
+                  <img src="./assets/img/cadena-cosecha.svg" alt="Cosecha" class="w-24 h-20 object-cover rounded-xl border border-slate-200 shadow-sm" loading="lazy" />
+                  <img src="./assets/img/cadena-transporte.svg" alt="Transporte" class="w-24 h-20 object-cover rounded-xl border border-slate-200 shadow-sm" loading="lazy" />
+                  <img src="./assets/img/cadena-mercado.svg" alt="Comercialización" class="w-24 h-20 object-cover rounded-xl border border-slate-200 shadow-sm" loading="lazy" />
+                </div>
+                <h3 class="font-display font-bold text-slate-800">Listo para ejecutar el modelo</h3>
+                <p class="text-sm text-slate-500 mt-2 max-w-md mx-auto">
+                  Se resolverá la asignación Parcela → Acopio → Comprador y la secuencia de rutas por vehículo con balance de masa.
+                </p>
+              </div>
+
+              <div id="resultadoPanel" class="hidden space-y-5">
+                <div id="resultadoKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
+                  <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 class="font-bold text-sm">Tabla 1 · Asignación y balance de masa</h3>
+                      <p class="text-[11px] text-slate-400 mt-0.5">Parcela → Centro de acopio → Comprador</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-vid-50 text-[10px] font-bold text-vid-800">Trazabilidad</span>
+                  </div>
+                  <div class="overflow-x-auto max-h-[420px]"><table class="w-full text-left text-xs" id="tablaAsignaciones"></table></div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
+                  <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 class="font-bold text-sm">Tabla 2 · Secuencia de rutas por vehículo</h3>
+                      <p class="text-[11px] text-slate-400 mt-0.5">Orden de visita, carga acumulada y costo por ruta</p>
+                    </div>
+                    <div id="rutasLeyenda" class="flex flex-wrap gap-2"></div>
+                  </div>
+                  <div class="overflow-x-auto max-h-[460px]"><table class="w-full text-left text-xs" id="tablaRutas"></table></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ══════════ VISTA: MAPA ══════════ -->
+        <section id="view-mapa" class="view hidden fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+            <div>
+              <h1 class="font-display text-2xl font-extrabold text-slate-900 tracking-tight">Mapa GIS · Imperial y Nuevo Imperial</h1>
+              <p class="text-sm text-slate-500 mt-1">Capas operativas, nodos georreferenciados e itinerarios por vehículo.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="selectorVehiculo" class="text-xs font-semibold bg-white border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-vid-600/20"></select>
+              <button id="btnAjustarMapa" class="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600" title="Ajustar vista">
+                <i data-lucide="maximize" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-5">
+            <div class="relative bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
+              <div id="mapaPrincipal" class="w-full h-[560px] bg-slate-100"></div>
+              <div class="absolute top-3 left-3 z-[400] bg-white/95 backdrop-blur rounded-xl shadow-float border border-slate-200 p-3 max-w-[210px]">
+                <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-2">Capas del mapa</p>
+                <div class="space-y-2">
+                  <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" data-layer="parcelas" checked class="accent-vid-700 w-3.5 h-3.5" /> Parcelas</label>
+                  <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" data-layer="acopios" checked class="accent-amber-600 w-3.5 h-3.5" /> Centros de acopio</label>
+                  <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" data-layer="compradores" checked class="accent-uva-800 w-3.5 h-3.5" /> Compradores</label>
+                  <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" data-layer="rutas" checked class="accent-sky-600 w-3.5 h-3.5" /> Rutas por vehículo</label>
+                </div>
+              </div>
+              <div class="absolute bottom-3 left-3 z-[400] bg-white/95 backdrop-blur rounded-lg shadow border border-slate-200 px-2.5 py-1.5 text-[10px] text-slate-500 font-semibold">
+                <span class="inline-block w-2 h-2 rounded-full bg-vid-700 mr-1"></span>Recolección
+                <span class="inline-block w-4 border-t-2 border-dashed border-uva-800 mx-2 align-middle"></span>Distribución
+              </div>
+            </div>
+
+            <aside class="bg-white rounded-2xl border border-slate-200 shadow-card p-4 h-fit">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="w-8 h-8 rounded-lg bg-vid-50 flex items-center justify-center"><i data-lucide="route" class="w-4 h-4 text-vid-700"></i></div>
+                <div>
+                  <h3 class="font-bold text-sm leading-tight">Itinerario paso a paso</h3>
+                  <p class="text-[10px] text-slate-400">Seleccione un vehículo en el mapa</p>
+                </div>
+              </div>
+              <div id="itinerarioVehiculo" class="max-h-[490px] overflow-y-auto pr-1"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ══════════ VISTA: REPORTES ══════════ -->
+        <section id="view-reportes" class="view hidden fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
+            <div>
+              <h1 class="font-display text-2xl font-extrabold text-slate-900 tracking-tight">Reportes y análisis experimental</h1>
+              <p class="text-sm text-slate-500 mt-1">Evidencia reproducible para la evaluación académica.</p>
+            </div>
+            <div class="no-print flex gap-2">
+              <button id="btnExportar" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-card transition">
+                <i data-lucide="download" class="w-4 h-4"></i> Exportar CSV
+              </button>
+              <button id="btnImprimir" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-vid-700 hover:bg-vid-800 text-white text-xs font-bold shadow-card transition">
+                <i data-lucide="printer" class="w-4 h-4"></i> Imprimir / PDF
+              </button>
+            </div>
+          </div>
+
+          <div id="reporteVacio" class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+            <div class="flex justify-center gap-3 mb-4">
+              <img src="./assets/img/variedad-italia.svg" alt="Uva Italia" class="w-16 h-16 rounded-full border-2 border-white shadow-md ring-1 ring-slate-200" loading="lazy" />
+              <img src="./assets/img/variedad-quebranta.svg" alt="Uva Quebranta" class="w-16 h-16 rounded-full border-2 border-white shadow-md ring-1 ring-slate-200" loading="lazy" />
+              <img src="./assets/img/variedad-redglobe.svg" alt="Uva Red Globe" class="w-16 h-16 rounded-full border-2 border-white shadow-md ring-1 ring-slate-200" loading="lazy" />
+            </div>
+            <p class="text-sm text-slate-500">Ejecute una optimización para generar el reporte comparativo.</p>
+          </div>
+
+          <div id="reporteContenido" class="hidden space-y-5">
+            <div id="reporteAhorros" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5 print-full print-break">
+              <h2 class="font-display font-bold text-sm mb-1">Tabla comparativa reproducible</h2>
+              <p class="text-[11px] text-slate-400 mb-4">Escenario base (planificación empírica) vs. modelo optimizado (MILP + VRP)</p>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm" id="tablaComparativa"></table>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5 print-break">
+                <h2 class="font-display font-bold text-sm mb-4">Ahorro relativo por indicador</h2>
+                <div class="h-[250px]"><canvas id="chartAhorro"></canvas></div>
+              </div>
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5 print-break">
+                <h2 class="font-display font-bold text-sm mb-3">Metodología y supuestos</h2>
+                <ul class="text-xs text-slate-600 space-y-2.5 leading-relaxed">
+                  <li class="flex gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-vid-700 shrink-0 mt-0.5"></i><span><strong>Escenario base:</strong> un solo centro de acopio, viajes individuales sin consolidar y merma empírica del 6.5%.</span></li>
+                  <li class="flex gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-vid-700 shrink-0 mt-0.5"></i><span><strong>Modelo optimizado:</strong> asignación parcela–acopio por distancia, merma y ocupación; despacho a compradores por flujo de balance de masa.</span></li>
+                  <li class="flex gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-vid-700 shrink-0 mt-0.5"></i><span><strong>Ruteo:</strong> vecino más cercano capacitado con hasta 4 viajes por vehículo; distancia haversine sobre coordenadas GPS reales.</span></li>
+                  <li class="flex gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-vid-700 shrink-0 mt-0.5"></i><span><strong>Valoración:</strong> S/ 1,250 por tonelada de uva para estimar la pérdida económica por merma.</span></li>
+                  <li class="flex gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-vid-700 shrink-0 mt-0.5"></i><span><strong>Datos:</strong> 20 socios ADADEC, 3 centros de acopio, 6 vehículos y 4 compradores de Imperial y Nuevo Imperial.</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ═══════════════ Modal CRUD ═══════════════ -->
+  <div id="modalBackdrop" class="no-print fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div id="modalPanel" class="bg-white rounded-2xl shadow-float w-full max-w-2xl max-h-[92vh] overflow-y-auto fade-in">
+      <div class="sticky top-0 bg-white z-10 flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <div>
+          <h3 id="modalTitulo" class="font-display font-bold text-base text-slate-900">Nuevo registro</h3>
+          <p id="modalSubtitulo" class="text-[11px] text-slate-400 mt-0.5">Complete los campos obligatorios</p>
+        </div>
+        <button id="modalCerrar" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="entityForm" class="p-6">
+        <div id="modalCampos" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        <div id="modalMapaWrapper" class="hidden mt-4">
+          <label class="block text-xs font-bold text-slate-600 mb-2">Ubicación GPS · haga clic o arrastre el marcador</label>
+          <div id="miniMapa" class="w-full h-56 rounded-xl border border-slate-200 overflow-hidden"></div>
+          <p id="miniMapCoords" class="text-[11px] text-slate-500 mt-1.5 font-mono"></p>
+        </div>
+        <div class="flex justify-end gap-2 mt-6 pt-4 border-t border-slate-100">
+          <button type="button" id="modalCancelar" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Cancelar</button>
+          <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-vid-700 hover:bg-vid-800 text-white text-xs font-bold shadow-card">
+            <i data-lucide="save" class="w-4 h-4"></i> Guardar registro
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-[2000] space-y-2 w-[320px]"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

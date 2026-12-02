@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Uva Red Globe">
+  <defs>
+    <radialGradient id="bg" cx="0.35" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#fecdd3"/><stop offset="1" stop-color="#fb7185"/>
+    </radialGradient>
+    <radialGradient id="g" cx="0.32" cy="0.28" r="0.8">
+      <stop offset="0" stop-color="#fb7185"/><stop offset="0.5" stop-color="#be123c"/><stop offset="1" stop-color="#4c0519"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#166534"/>
+    </linearGradient>
+  </defs>
+  <circle cx="100" cy="100" r="100" fill="url(#bg)"/>
+  <path d="M100 60 C 74 30 90 4 128 0 C 130 30 120 56 100 60 Z" fill="url(#leaf)" transform="translate(0 6) scale(0.92) translate(8 8)"/>
+  <g>
+    <circle cx="78" cy="86" r="17" fill="url(#g)"/><circle cx="112" cy="84" r="17" fill="url(#g)"/>
+    <circle cx="94" cy="108" r="17" fill="url(#g)"/><circle cx="126" cy="106" r="16" fill="url(#g)"/>
+    <circle cx="66" cy="114" r="15" fill="url(#g)"/>
+    <circle cx="84" cy="134" r="16" fill="url(#g)"/><circle cx="114" cy="132" r="16" fill="url(#g)"/>
+    <circle cx="140" cy="128" r="13" fill="url(#g)"/>
+    <circle cx="72" cy="154" r="13" fill="url(#g)"/><circle cx="100" cy="156" r="14" fill="url(#g)"/>
+    <circle cx="126" cy="152" r="12" fill="url(#g)"/><circle cx="98" cy="176" r="11" fill="url(#g)"/>
+    <circle cx="74" cy="80" r="5" fill="#ffffff" opacity="0.5"/>
+    <circle cx="108" cy="78" r="5" fill="#ffffff" opacity="0.5"/>
+    <circle cx="90" cy="102" r="4.5" fill="#ffffff" opacity="0.45"/>
+  </g>
+</svg>
